@@ -2,7 +2,7 @@
     <application
         android:allowBackup="false"
         android:label="VHANZ UNPARALLELED"
-        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:theme="@style/VhanzTheme"
         android:usesCleartextTraffic="false">
 
         <activity

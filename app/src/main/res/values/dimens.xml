@@ -1,0 +1,10 @@
+<resources>
+    <dimen name="vhanz_space_xs">4dp</dimen>
+    <dimen name="vhanz_space_sm">8dp</dimen>
+    <dimen name="vhanz_space_md">16dp</dimen>
+    <dimen name="vhanz_space_lg">22dp</dimen>
+    <dimen name="vhanz_space_xl">30dp</dimen>
+    <dimen name="vhanz_radius_card">22dp</dimen>
+    <dimen name="vhanz_radius_button">14dp</dimen>
+    <dimen name="vhanz_button_height">56dp</dimen>
+</resources>

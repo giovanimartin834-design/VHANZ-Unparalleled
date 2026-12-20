@@ -1,27 +1,42 @@
 package com.vhanz.unparalleled
 
+import android.content.Intent
+import android.net.Uri
+import android.graphics.BitmapFactory
+import java.io.File
 import android.app.Activity
 import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.ImageView
 import android.widget.Button
 import android.widget.ScrollView
+import android.widget.Toast
+import com.vhanz.unparalleled.ui.NavigationDrawer
+import com.vhanz.unparalleled.skin.SkinCapeManager
 
 class MainActivity : Activity() {
 
-    private val bg = Color.rgb(5, 10, 20)
-    private val cyan = Color.rgb(0, 220, 255)
+    private val bg by lazy { getColor(R.color.vhanz_background) }
+    private val cyan by lazy { getColor(R.color.vhanz_cyan) }
+
+    private lateinit var content: LinearLayout
+    private lateinit var drawer: NavigationDrawer
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun panel(): GradientDrawable {
         return GradientDrawable().apply {
-            setColor(Color.rgb(12, 24, 40))
-            setStroke(1, Color.rgb(0, 130, 170))
-            cornerRadius = 22f
+            setColor(getColor(R.color.vhanz_surface))
+            setStroke(dp(1), getColor(R.color.vhanz_cyan_dark))
+            cornerRadius = dp(22).toFloat()
         }
     }
 
@@ -46,10 +61,14 @@ class MainActivity : Activity() {
         window.statusBarColor = bg
         window.navigationBarColor = bg
 
-        val root = LinearLayout(this).apply {
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(bg)
+        }
+
+        val main = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
-            setPadding(22, 18, 22, 20)
+            setPadding(dp(22), dp(18), dp(22), dp(20))
         }
 
         val header = LinearLayout(this).apply {
@@ -58,7 +77,8 @@ class MainActivity : Activity() {
         }
 
         val menu = text("☰", 28f, cyan, true)
-        header.addView(menu, LinearLayout.LayoutParams(50, 55))
+        menu.setOnClickListener { drawer.open() }
+        header.addView(menu, LinearLayout.LayoutParams(dp(50), dp(55)))
 
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -68,98 +88,18 @@ class MainActivity : Activity() {
         brand.addView(text("UNPARALLELED", 10f, Color.WHITE, true))
 
         header.addView(brand)
-        root.addView(header)
+        main.addView(header)
 
         val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply {
+        content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(0, 12, 0, 12)
+            setPadding(0, dp(12), 0, dp(12))
         }
-
-        val artwork = ImageView(this).apply {
-            setImageResource(R.drawable.vhanz_quantum_core)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            adjustViewBounds = true
-        }
-
-        content.addView(
-            artwork,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                270
-            )
-        )
-
-        content.addView(
-            text("QUANTUM CORE", 25f, cyan, true)
-        )
-
-        content.addView(
-            text("THE POWER BEYOND LIMITS", 11f, Color.LTGRAY)
-        )
-
-        val versionPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            background = panel()
-            setPadding(18, 16, 18, 16)
-        }
-
-        versionPanel.addView(text("GAME VERSION", 11f, cyan, true))
-        versionPanel.addView(text("No version selected", 17f, Color.WHITE, true))
-        versionPanel.addView(text("Version Manager coming soon", 10f, Color.LTGRAY))
-
-        val versionParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        )
-        versionParams.setMargins(0, 24, 0, 14)
-        content.addView(versionPanel, versionParams)
-
-        val play = Button(this).apply {
-            text = "PLAY"
-            textSize = 18f
-            setTextColor(Color.BLACK)
-            setTypeface(null, Typeface.BOLD)
-            background = GradientDrawable().apply {
-                setColor(cyan)
-                cornerRadius = 18f
-            }
-        }
-
-        content.addView(
-            play,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                58
-            )
-        )
-
-        val statusPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            background = panel()
-            setPadding(12, 16, 12, 16)
-        }
-
-        statusPanel.addView(text("VHANZ CORE", 14f, cyan, true))
-        statusPanel.addView(text("Launcher interface online", 11f, Color.WHITE))
-        statusPanel.addView(text("Game engine not connected", 10f, Color.LTGRAY))
-
-        val statusParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        )
-        statusParams.setMargins(0, 20, 0, 0)
-        content.addView(statusPanel, statusParams)
-
-        content.addView(
-            text("VHANZ UNPARALLELED • VERSION 1.0", 9f, Color.GRAY)
-        )
 
         scroll.addView(content)
-        root.addView(
+
+        main.addView(
             scroll,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -168,6 +108,349 @@ class MainActivity : Activity() {
             )
         )
 
+        root.addView(
+            main,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        drawer = NavigationDrawer(this) { page ->
+            showPage(page)
+        }
+
+        root.addView(
+            drawer,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+
         setContentView(root)
+        showPage("Home")
+    }
+
+    private fun showPage(page: String) {
+        content.removeAllViews()
+
+        val screen = when (page) {
+            "Home" -> buildHome()
+            "Skin & Cape" -> buildSkinCapePage()
+            else -> buildSection(page)
+        }
+
+        content.addView(
+            screen,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+    }
+
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (resultCode != RESULT_OK || (requestCode != 101 && requestCode != 102)) return
+
+        val uri = data?.data ?: return
+        val options = BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+        }
+
+        try {
+            contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, options)
+            }
+
+            val width = options.outWidth
+            val height = options.outHeight
+
+            val valid = if (requestCode == 101) {
+                width > 0 && height > 0 &&
+                    width % 64 == 0 &&
+                    (width == height || width == height * 2)
+            } else {
+                width > 0 && height > 0 &&
+                    width % 64 == 0 &&
+                    height % 32 == 0 &&
+                    width == height * 2
+            }
+
+            if (!valid) {
+                Toast.makeText(
+                    this,
+                    "Invalid Minecraft texture dimensions: ${width}x${height}",
+                    Toast.LENGTH_LONG
+                ).show()
+                return
+            }
+
+            val folderName = if (requestCode == 101) "skins" else "capes"
+            val fileName = if (requestCode == 101) "skin.png" else "cape.png"
+            val folder = File(filesDir, folderName)
+            folder.mkdirs()
+
+            val destination = File(folder, fileName)
+
+            contentResolver.openInputStream(uri)?.use { input ->
+                destination.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            } ?: throw IllegalStateException("Cannot read selected image")
+
+            Toast.makeText(
+                this,
+                "$folderName PNG imported successfully!",
+                Toast.LENGTH_LONG
+            ).show()
+
+            showPage("Skin & Cape")
+
+        } catch (e: Exception) {
+            Toast.makeText(
+                this,
+                "Import failed: ${e.message}",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun buildSkinCapePage(): View {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(4), dp(12), dp(4), dp(20))
+        }
+
+        page.addView(
+            text("VHANZ  /  SKIN & CAPE", 21f, cyan, true)
+        )
+
+        page.addView(
+            SkinCapeManager(
+                this,
+                onImportSkin = { openImagePicker(101) },
+                onImportCape = { openImagePicker(102) },
+                onRemoveSkin = {
+                    val removed = File(filesDir, "skins/skin.png").delete()
+                    Toast.makeText(this, if (removed) "Skin removed." else "Could not remove skin.", Toast.LENGTH_SHORT).show()
+                    showPage("Skin & Cape")
+                },
+                onRemoveCape = {
+                    val removed = File(filesDir, "capes/cape.png").delete()
+                    Toast.makeText(this, if (removed) "Cape removed." else "Could not remove cape.", Toast.LENGTH_SHORT).show()
+                    showPage("Skin & Cape")
+                }
+            ),
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        return page
+    }
+
+    private fun openImagePicker(requestCode: Int) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/png"
+        }
+        startActivityForResult(intent, requestCode)
+    }
+
+    private fun buildHome(): View {
+        val home = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+
+        val artwork = ImageView(this).apply {
+            setImageResource(R.drawable.vhanz_quantum_core)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+        }
+
+        home.addView(
+            artwork,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(270)
+            )
+        )
+
+        home.addView(text("QUANTUM CORE", 25f, cyan, true))
+        home.addView(
+            text("THE POWER BEYOND LIMITS", 11f, Color.LTGRAY)
+        )
+
+        val versionPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = panel()
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+        }
+
+        versionPanel.addView(text("GAME VERSION", 11f, cyan, true))
+        versionPanel.addView(
+            text("No version selected", 17f, Color.WHITE, true)
+        )
+        versionPanel.addView(
+            text("Version Manager coming soon", 10f, Color.LTGRAY)
+        )
+
+        home.addView(
+            versionPanel,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins(0, dp(24), 0, dp(14))
+            }
+        )
+
+        val play = Button(this).apply {
+            text = "PLAY"
+            textSize = 18f
+            setTextColor(Color.BLACK)
+            setTypeface(null, Typeface.BOLD)
+            background = GradientDrawable().apply {
+                setColor(cyan)
+                cornerRadius = dp(18).toFloat()
+            }
+            isEnabled = false
+            alpha = 0.65f
+        }
+
+        home.addView(
+            play,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(58)
+            )
+        )
+
+        val statusPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = panel()
+            setPadding(dp(12), dp(16), dp(12), dp(16))
+        }
+
+        statusPanel.addView(text("VHANZ CORE", 14f, cyan, true))
+        statusPanel.addView(
+            text("Launcher interface online", 11f, Color.WHITE)
+        )
+        statusPanel.addView(
+            text("Game engine not connected", 10f, Color.LTGRAY)
+        )
+
+        home.addView(
+            statusPanel,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins(0, dp(20), 0, dp(18))
+            }
+        )
+
+        home.addView(
+            text("VHANZ UNPARALLELED • VERSION 1.0", 9f, Color.GRAY)
+        )
+
+        return home
+    }
+
+    private fun buildSection(name: String): View {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(0, dp(45), 0, dp(20))
+        }
+
+        page.addView(
+            text("VHANZ  /  $name", 22f, cyan, true)
+        )
+
+        val description = when (name) {
+            "Version Manager" ->
+                "Manage Minecraft versions and game profiles."
+            "Mod Manager" ->
+                "Manage Fabric mods, configurations and compatibility."
+            "Skin & Cape" ->
+                "Import and manage your downloaded Minecraft skins and capes."
+            "Controls" ->
+                "Customize touch controls and input settings."
+            "File Manager" ->
+                "Browse launcher files, game folders and resources."
+            "Settings" ->
+                "Configure launcher appearance and preferences."
+            "About" ->
+                "Learn about VHANZ UNPARALLELED and its development."
+            else ->
+                "This section is being developed."
+        }
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = panel()
+            setPadding(dp(20), dp(30), dp(20), dp(30))
+        }
+
+        card.addView(
+            text(name.uppercase(), 17f, Color.WHITE, true)
+        )
+
+        val info = text(description, 12f, Color.LTGRAY)
+        info.setPadding(0, dp(16), 0, dp(20))
+        card.addView(info)
+
+        card.addView(
+            text("FEATURE UNDER DEVELOPMENT", 10f, cyan, true)
+        )
+
+        page.addView(
+            card,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins(0, dp(30), 0, 0)
+            }
+        )
+
+        val homeButton = Button(this).apply {
+            text = "BACK TO HOME"
+            setTextColor(Color.BLACK)
+            setTypeface(null, Typeface.BOLD)
+            background = GradientDrawable().apply {
+                setColor(cyan)
+                cornerRadius = dp(14).toFloat()
+            }
+            setOnClickListener {
+                drawer.select("Home")
+                showPage("Home")
+            }
+        }
+
+        page.addView(
+            homeButton,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(52)
+            ).apply {
+                setMargins(0, dp(22), 0, 0)
+            }
+        )
+
+        return page
     }
 }
