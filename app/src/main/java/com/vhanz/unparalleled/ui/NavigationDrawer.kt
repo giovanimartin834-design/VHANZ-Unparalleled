@@ -113,6 +113,7 @@ class NavigationDrawer(
 
         val names = listOf(
             "Home",
+            "Account Manager",
             "Version Manager",
             "Mod Manager",
             "Skin & Cape",

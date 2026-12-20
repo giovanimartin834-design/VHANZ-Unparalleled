@@ -16,6 +16,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.ImageView
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ScrollView
 import android.widget.Toast
 import com.vhanz.unparalleled.ui.NavigationDrawer
@@ -137,6 +138,7 @@ class MainActivity : Activity() {
 
         val screen = when (page) {
             "Home" -> buildHome()
+            "Account Manager" -> buildAccountPage()
             "Skin & Cape" -> buildSkinCapePage()
             else -> buildSection(page)
         }
@@ -366,6 +368,110 @@ class MainActivity : Activity() {
         )
 
         return home
+    }
+
+
+    private fun buildAccountPage(): View {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(30), dp(18), dp(24))
+        }
+
+        page.addView(text("VHANZ / ACCOUNT MANAGER", 21f, cyan, true))
+
+        val prefs = getSharedPreferences("vhanz_accounts", MODE_PRIVATE)
+        val savedName = prefs.getString("offline_username", "") ?: ""
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = panel()
+            setPadding(dp(18), dp(20), dp(18), dp(20))
+        }
+
+        card.addView(text("OFFLINE PROFILE", 18f, Color.WHITE, true))
+        val description = text(
+            "Create a local Minecraft profile using your preferred username.",
+            12f, Color.LTGRAY
+        )
+        description.setPadding(0, dp(12), 0, dp(16))
+        card.addView(description)
+
+        val username = EditText(this).apply {
+            setText(savedName)
+            hint = "Enter Minecraft username"
+            setHintTextColor(Color.GRAY)
+            setTextColor(Color.WHITE)
+            textSize = 15f
+            singleLine = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(12, 24, 40))
+                setStroke(dp(1), cyan)
+                cornerRadius = dp(12).toFloat()
+            }
+        }
+        card.addView(username, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(54)
+        ))
+
+        val status = text(
+            if (savedName.isBlank()) "No offline profile saved."
+            else "Saved profile: $savedName",
+            12f, Color.LTGRAY
+        )
+        status.setPadding(0, dp(14), 0, dp(14))
+        card.addView(status)
+
+        val saveButton = Button(this).apply {
+            text = "SAVE OFFLINE PROFILE"
+            setTextColor(Color.BLACK)
+            setTypeface(null, Typeface.BOLD)
+            background = GradientDrawable().apply {
+                setColor(cyan)
+                cornerRadius = dp(14).toFloat()
+            }
+            setOnClickListener {
+                val name = username.text.toString().trim()
+                if (!name.matches(Regex("[A-Za-z0-9_]{3,16}"))) {
+                    status.text = "Use 3–16 letters, numbers or underscores."
+                    status.setTextColor(Color.RED)
+                } else {
+                    prefs.edit().putString("offline_username", name).apply()
+                    status.text = "Active local profile: $name"
+                    status.setTextColor(cyan)
+                    Toast.makeText(this@MainActivity, "Offline profile saved.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        card.addView(saveButton, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(52)
+        ))
+
+        page.addView(card, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(24) })
+
+        val onlineCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = panel()
+            setPadding(dp(18), dp(20), dp(18), dp(20))
+        }
+        onlineCard.addView(text("ONLINE ACCOUNT", 18f, Color.WHITE, true))
+        val onlineInfo = text(
+            "Ely.by authentication is planned. Secure online login is not active yet.",
+            12f, Color.LTGRAY
+        )
+        onlineInfo.setPadding(0, dp(12), 0, 0)
+        onlineCard.addView(onlineInfo)
+
+        page.addView(onlineCard, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(18) })
+
+        return page
     }
 
     private fun buildSection(name: String): View {
