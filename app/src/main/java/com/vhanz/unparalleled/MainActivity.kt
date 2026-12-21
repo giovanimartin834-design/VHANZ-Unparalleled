@@ -21,7 +21,7 @@ import android.widget.ScrollView
 import android.widget.Toast
 import com.vhanz.unparalleled.ui.NavigationDrawer
 import com.vhanz.unparalleled.skin.SkinCapeManager
-
+import com.vhanz.unparalleled.version.VersionManagerPage
 class MainActivity : Activity() {
 
     private val bg by lazy { getColor(R.color.vhanz_background) }
@@ -140,6 +140,7 @@ class MainActivity : Activity() {
             "Home" -> buildHome()
             "Account Manager" -> buildAccountPage()
             "Skin & Cape" -> buildSkinCapePage()
+            "Version Manager" -> VersionManagerPage(this).create()
             else -> buildSection(page)
         }
 
@@ -301,7 +302,12 @@ class MainActivity : Activity() {
 
         versionPanel.addView(text("GAME VERSION", 11f, cyan, true))
         versionPanel.addView(
-            text("No version selected", 17f, Color.WHITE, true)
+            text(
+    getSharedPreferences("vhanz_settings", MODE_PRIVATE)
+        .getString("selected_version", null)
+        ?.let { "Selected: $it" } ?: "No version selected",
+    17f, Color.WHITE, true
+)
         )
         versionPanel.addView(
             text("Version Manager coming soon", 10f, Color.LTGRAY)
@@ -402,7 +408,7 @@ class MainActivity : Activity() {
             setHintTextColor(Color.GRAY)
             setTextColor(Color.WHITE)
             textSize = 15f
-            singleLine = true
+            setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT
             setPadding(dp(12), dp(10), dp(12), dp(10))
             background = GradientDrawable().apply {
